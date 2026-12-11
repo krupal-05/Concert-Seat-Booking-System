@@ -1,19 +1,23 @@
-
 import mongoose from "mongoose";
 import { randomUUID } from "crypto";
 import Seat from "../models/Seat.js";
 
 export const createHold = async (req, res) => {
   try {
-    const { seatId, userId } = req.body || {};
+    const { seatId, userId: bodyUserId } = req.body || {};
+    const userId = req.user.id;
 
-    if (
-      !mongoose.isValidObjectId(seatId) ||
-      !mongoose.isValidObjectId(userId)
-    ) {
+    if (bodyUserId && String(bodyUserId) !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: "Cannot hold a seat on behalf of another user"
+      });
+    }
+
+    if (!mongoose.isValidObjectId(seatId)) {
       return res.status(400).json({
         success: false,
-        message: "Valid seatId and userId are required"
+        message: "Valid seatId is required"
       });
     }
 
@@ -58,7 +62,6 @@ export const createHold = async (req, res) => {
       message: "Seat held successfully for 5 minutes",
       data: seat
     });
-
   } catch (error) {
     return res.status(500).json({
       success: false,

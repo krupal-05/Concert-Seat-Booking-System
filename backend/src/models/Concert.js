@@ -28,6 +28,15 @@ const concertSchema = new mongoose.Schema(
       type: String,
       default: ""
     },
+    genre: {
+      type: String,
+      default: "Live Concert",
+      trim: true
+    },
+    description: {
+      type: String,
+      default: ""
+    },
     isActive: {
       type: Boolean,
       default: true

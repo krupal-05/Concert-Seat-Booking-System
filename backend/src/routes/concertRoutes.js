@@ -1,5 +1,6 @@
 
 import express from "express";
+import { protect } from "../middleware/authMiddleware.js";
 import {
   createConcert,
   getConcerts,
@@ -8,7 +9,7 @@ import {
 
 const router = express.Router();
 
-router.post("/", createConcert);
+router.post("/", protect, createConcert);
 router.get("/", getConcerts);
 router.get("/:id", getConcertById);
 

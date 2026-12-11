@@ -1,7 +1,63 @@
-
 import mongoose from "mongoose";
 import { randomUUID } from "crypto";
 import Seat from "../models/Seat.js";
+import Concert from "../models/Concert.js";
+
+export const createSeats = async (req, res) => {
+  try {
+    const { eventId, seats } = req.body || {};
+
+    if (!mongoose.isValidObjectId(eventId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid eventId is required"
+      });
+    }
+
+    if (!Array.isArray(seats) || seats.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "seats array is required"
+      });
+    }
+
+    const concert = await Concert.findById(eventId);
+    if (!concert) {
+      return res.status(404).json({
+        success: false,
+        message: "Concert not found"
+      });
+    }
+
+    const docs = seats.map((s) => ({
+      eventId,
+      seatNumber: s.seatNumber,
+      section: s.section || "Regular",
+      price: s.price,
+      status: s.status || "AVAILABLE"
+    }));
+
+    const created = await Seat.insertMany(docs, { ordered: true });
+
+    return res.status(201).json({
+      success: true,
+      message: `${created.length} seats created successfully`,
+      count: created.length,
+      data: created
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "One or more seat numbers already exist for this concert"
+      });
+    }
+    return res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
 
 export const getSeats = async (req, res) => {
   try {
@@ -31,16 +87,18 @@ export const getSeats = async (req, res) => {
       }
     );
 
-    const seats = await Seat.find({
-      eventId
-    }).select("-__v");
+    const seats = await Seat.find({ eventId })
+      .select("-__v")
+      .sort({ section: 1, seatNumber: 1 });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
+      count: seats.length,
+      data: seats,
       seats
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message
     });
@@ -49,15 +107,20 @@ export const getSeats = async (req, res) => {
 
 export const holdSeat = async (req, res) => {
   try {
-    const { seatId, userId } = req.body || {};
+    const { seatId, userId: bodyUserId } = req.body || {};
+    const userId = req.user.id;
 
-    if (
-      !mongoose.isValidObjectId(seatId) ||
-      !mongoose.isValidObjectId(userId)
-    ) {
+    if (bodyUserId && String(bodyUserId) !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: "Cannot hold a seat on behalf of another user"
+      });
+    }
+
+    if (!mongoose.isValidObjectId(seatId)) {
       return res.status(400).json({
         success: false,
-        message: "Valid seatId and userId are required"
+        message: "Valid seatId is required"
       });
     }
 
@@ -97,13 +160,14 @@ export const holdSeat = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Seat held successfully for 5 minutes",
+      data: seat,
       seat
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message
     });
@@ -112,16 +176,20 @@ export const holdSeat = async (req, res) => {
 
 export const releaseSeat = async (req, res) => {
   try {
-    const { holdId, userId } = req.body || {};
+    const { holdId, userId: bodyUserId } = req.body || {};
+    const userId = req.user.id;
 
-    if (
-      !mongoose.isValidObjectId(req.params.seatId) ||
-      !mongoose.isValidObjectId(userId) ||
-      !holdId
-    ) {
+    if (bodyUserId && String(bodyUserId) !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: "Cannot release another user's seat hold"
+      });
+    }
+
+    if (!mongoose.isValidObjectId(req.params.seatId) || !holdId) {
       return res.status(400).json({
         success: false,
-        message: "Valid seatId, holdId, and userId are required"
+        message: "Valid seatId and holdId are required"
       });
     }
 
@@ -151,13 +219,14 @@ export const releaseSeat = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Seat released successfully",
+      data: seat,
       seat
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message
     });

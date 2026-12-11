@@ -1,6 +1,8 @@
 
 import express from "express";
+import { protect } from "../middleware/authMiddleware.js";
 import {
+  createSeats,
   getSeats,
   holdSeat,
   releaseSeat
@@ -8,8 +10,9 @@ import {
 
 const router = express.Router();
 
+router.post("/", protect, createSeats);
 router.get("/:eventId", getSeats);
-router.post("/hold", holdSeat);
-router.patch("/release/:seatId", releaseSeat);
+router.post("/hold", protect, holdSeat);
+router.patch("/release/:seatId", protect, releaseSeat);
 
 export default router;

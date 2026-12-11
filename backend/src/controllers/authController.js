@@ -32,9 +32,16 @@ export const register = async (req, res) => {
       password: hashedPassword
     });
 
+    const token = jwt.sign(
+      { id: user._id, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
+
     return res.status(201).json({
       success: true,
       message: "User registered successfully",
+      token,
       data: {
         id: user._id,
         name: user.name,
@@ -94,4 +101,11 @@ export const login = async (req, res) => {
       message: error.message
     });
   }
+};
+
+export const getMe = async (req, res) => {
+  return res.status(200).json({
+    success: true,
+    data: req.user
+  });
 };

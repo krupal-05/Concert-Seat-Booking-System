@@ -7,6 +7,7 @@ import holdRoutes from "./src/routes/holdRoutes.js";
 import authRoutes from "./src/routes/authRoutes.js";
 import concertRoutes from "./src/routes/concertRoutes.js";
 import seatRoutes from "./src/routes/seatRoutes.js";
+import bookingRoutes from "./src/routes/bookingRoutes.js";
 
 
 const app = express();
@@ -29,6 +30,7 @@ app.use("/api/holds", holdRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/concerts", concertRoutes);
 app.use("/api/seats", seatRoutes);
+app.use("/api/bookings", bookingRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
