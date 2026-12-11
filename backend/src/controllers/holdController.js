@@ -1,25 +1,36 @@
 
+import mongoose from "mongoose";
 import { randomUUID } from "crypto";
 import Seat from "../models/Seat.js";
 
 export const createHold = async (req, res) => {
   try {
-    const { seatId, userId } = req.body;
+    const { seatId, userId } = req.body || {};
 
-    if (!seatId || !userId) {
+    if (
+      !mongoose.isValidObjectId(seatId) ||
+      !mongoose.isValidObjectId(userId)
+    ) {
       return res.status(400).json({
         success: false,
-        message: "seatId and userId are required"
+        message: "Valid seatId and userId are required"
       });
     }
 
+    const now = new Date();
     const holdId = randomUUID();
-    const holdExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+    const holdExpiresAt = new Date(now.getTime() + 5 * 60 * 1000);
 
     const seat = await Seat.findOneAndUpdate(
       {
         _id: seatId,
-        status: "AVAILABLE"
+        $or: [
+          { status: "AVAILABLE" },
+          {
+            status: "HELD",
+            holdExpiresAt: { $lte: now }
+          }
+        ]
       },
       {
         $set: {
@@ -30,7 +41,8 @@ export const createHold = async (req, res) => {
         }
       },
       {
-        new: true
+        new: true,
+        runValidators: true
       }
     );
 

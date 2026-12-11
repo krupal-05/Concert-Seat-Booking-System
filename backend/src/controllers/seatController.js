@@ -5,8 +5,34 @@ import Seat from "../models/Seat.js";
 
 export const getSeats = async (req, res) => {
   try {
+    const { eventId } = req.params;
+
+    if (!mongoose.isValidObjectId(eventId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid eventId is required"
+      });
+    }
+
+    const now = new Date();
+    await Seat.updateMany(
+      {
+        eventId,
+        status: "HELD",
+        holdExpiresAt: { $lte: now }
+      },
+      {
+        $set: {
+          status: "AVAILABLE",
+          heldBy: null,
+          holdId: null,
+          holdExpiresAt: null
+        }
+      }
+    );
+
     const seats = await Seat.find({
-      eventId: req.params.eventId
+      eventId
     }).select("-__v");
 
     res.status(200).json({
@@ -23,7 +49,7 @@ export const getSeats = async (req, res) => {
 
 export const holdSeat = async (req, res) => {
   try {
-    const { seatId, userId } = req.body;
+    const { seatId, userId } = req.body || {};
 
     if (
       !mongoose.isValidObjectId(seatId) ||
@@ -86,7 +112,18 @@ export const holdSeat = async (req, res) => {
 
 export const releaseSeat = async (req, res) => {
   try {
-    const { holdId, userId } = req.body;
+    const { holdId, userId } = req.body || {};
+
+    if (
+      !mongoose.isValidObjectId(req.params.seatId) ||
+      !mongoose.isValidObjectId(userId) ||
+      !holdId
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid seatId, holdId, and userId are required"
+      });
+    }
 
     const seat = await Seat.findOneAndUpdate(
       {
